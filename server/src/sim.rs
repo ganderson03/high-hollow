@@ -387,26 +387,36 @@ impl Sim {
     /// with flowing water. The world fills in positions; each mechanic writes its own pieces'
     /// states (a door open, a ledge cracked).
     pub fn snapshot(&self) -> (Vec<EntityWire>, Vec<(i32, i32)>) {
+        // start from the world's own rows: every entity with its position, states left at default
         let mut out = self.world.base_snapshot();
+        // go through every mechanic loaded for this level
         for m in &self.mechs {
+            // let it stamp its pieces' states onto their rows (open, cracked, lit...)
             m.write(&self.world, &mut out);
         }
+        // send back the finished rows, plus the list of cells that currently hold water
         (out, self.world.water_cells())
     }
 
-    /// What one seat is allowed to see: pits it cannot see, false keys or crevasses it does.
+    /// What one seat is allowed to see: pits it cannot see, false keys, etc
     /// Perception only; the rules always use the true world.
     pub fn perception(&self, seat: usize) -> Perception {
+        // start with an empty view: nothing hidden, nothing disguised
         let mut p = Perception::default();
+        // go through every mechanic loaded for this level
         for m in &self.mechs {
+            // let it add whatever this seat should see differently (hidden pits, fake keys...)
             m.perceive(&self.world, seat, &mut p);
         }
+        // hand back the combined view for this one seat
         p
     }
 
-    /// Hands the session everything that happened since it last asked: lines to say, a win, a
+    /// Hands the session everything that happened since it last queried: lines to say, a win, a
     /// restart, a change in what players see.
     pub fn drain_events(&mut self) -> Vec<SimEvent> {
+        // move the queued events out and leave an empty list behind,
+        // so each event is handed over exactly once
         std::mem::take(&mut self.world.events)
     }
 }
